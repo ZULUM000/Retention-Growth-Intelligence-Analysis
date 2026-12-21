@@ -1,0 +1,6 @@
+-- 00_setup.sql
+-- One schema per module.
+CREATE SCHEMA IF NOT EXISTS churn;
+CREATE SCHEMA IF NOT EXISTS staff;
+CREATE SCHEMA IF NOT EXISTS sales;
+CREATE SCHEMA IF NOT EXISTS marketing;
