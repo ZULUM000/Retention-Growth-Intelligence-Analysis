@@ -71,3 +71,118 @@ FROM churn.raw_telco;
 
 -- Check (verified): 7,043 customers, 1,869 churned, 26.54%, avg monthly charges 64.76,
 -- tenure 0-72. Churn by contract: Month-to-month 42.71%, One year 11.27%, Two year 2.83%.
+
+-- Part 3: insight views (one per business question)
+
+-- Q1: headline numbers
+CREATE OR REPLACE VIEW churn.vw_churn_kpis AS
+SELECT
+    COUNT(*)                                                          AS customers,
+    SUM(churned)                                                      AS churned_customers,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)                         AS churn_rate_pct,
+    ROUND(SUM(monthly_charges) FILTER (WHERE churned = 1), 2)         AS monthly_revenue_lost,
+    ROUND(SUM(monthly_charges), 2)                                    AS total_monthly_revenue,
+    ROUND(100.0 * SUM(monthly_charges) FILTER (WHERE churned = 1)
+          / SUM(monthly_charges), 2)                                  AS revenue_lost_pct,
+    ROUND(AVG(tenure_months) FILTER (WHERE churned = 1), 1)           AS avg_tenure_churned,
+    ROUND(AVG(tenure_months) FILTER (WHERE churned = 0), 1)           AS avg_tenure_retained
+FROM churn.vw_telco_clean;
+
+-- Q2: contract type
+CREATE OR REPLACE VIEW churn.vw_churn_by_contract AS
+SELECT
+    contract,
+    COUNT(*)                                                          AS customers,
+    SUM(churned)                                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)                         AS churn_rate_pct,
+    ROUND(100.0 * SUM(SUM(churned)) OVER (PARTITION BY contract)
+          / SUM(SUM(churned)) OVER (), 2)                             AS share_of_all_churners_pct
+FROM churn.vw_telco_clean
+GROUP BY contract;
+
+-- Q3: tenure bands
+CREATE OR REPLACE VIEW churn.vw_churn_by_tenure_band AS
+SELECT
+    tenure_band,
+    COUNT(*)                                                          AS customers,
+    SUM(churned)                                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)                         AS churn_rate_pct,
+    ROUND(100.0 * SUM(churned) / SUM(SUM(churned)) OVER (), 2)        AS share_of_all_churners_pct
+FROM churn.vw_telco_clean
+GROUP BY tenure_band;
+
+-- Q4: services and add-ons (one block per service, stacked with UNION ALL)
+CREATE OR REPLACE VIEW churn.vw_churn_by_service AS
+WITH long_form AS (
+    SELECT 'Phone service'      AS service, phone_service      AS option, churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Multiple lines',     multiple_lines,     churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Internet service',   internet_service,   churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Online security',    online_security,    churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Online backup',      online_backup,      churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Device protection',  device_protection,  churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Tech support',       tech_support,       churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Streaming TV',       streaming_tv,       churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Streaming movies',   streaming_movies,   churned FROM churn.vw_telco_clean
+)
+SELECT
+    service,
+    option,
+    COUNT(*)                                          AS customers,
+    SUM(churned)                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)         AS churn_rate_pct
+FROM long_form
+GROUP BY service, option;
+
+-- Extra: number of protection add-ons held (0 to 4), internet customers only
+CREATE OR REPLACE VIEW churn.vw_churn_by_protection AS
+SELECT
+    protection_services,
+    COUNT(*)                                          AS customers,
+    SUM(churned)                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)         AS churn_rate_pct
+FROM churn.vw_telco_clean
+WHERE internet_service <> 'No'
+GROUP BY protection_services;
+
+-- Q5: payment method and paperless billing
+CREATE OR REPLACE VIEW churn.vw_churn_by_payment AS
+WITH long_form AS (
+    SELECT 'Payment method'     AS factor, payment_method     AS option, churned FROM churn.vw_telco_clean
+    UNION ALL SELECT 'Paperless billing', paperless_billing,   churned FROM churn.vw_telco_clean
+)
+SELECT
+    factor,
+    option,
+    COUNT(*)                                          AS customers,
+    SUM(churned)                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)         AS churn_rate_pct
+FROM long_form
+GROUP BY factor, option;
+
+-- Q6: monthly charge bands
+CREATE OR REPLACE VIEW churn.vw_churn_by_charge_band AS
+SELECT
+    charge_band,
+    COUNT(*)                                          AS customers,
+    SUM(churned)                                      AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)         AS churn_rate_pct,
+    ROUND(AVG(monthly_charges), 2)                    AS avg_monthly_charges
+FROM churn.vw_telco_clean
+GROUP BY charge_band;
+
+-- Extra: why churners say they left
+CREATE OR REPLACE VIEW churn.vw_churn_reasons AS
+SELECT
+    churn_reason,
+    COUNT(*)                                          AS churned_customers,
+    ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS share_of_churners_pct,
+    ROUND(SUM(monthly_charges), 2)                    AS monthly_revenue_lost
+FROM churn.vw_telco_clean
+WHERE churned = 1
+GROUP BY churn_reason;
+
+-- Verified results: baseline 26.54%; revenue lost 139,130.85 of 456,116.60 (30.50%);
+-- avg tenure churned 18.0 vs retained 37.6 months.
+-- Contract 42.71 / 11.27 / 2.83; tenure 47.44 / 28.71 / 20.39 / 9.51;
+-- fiber 41.89 vs DSL 18.96; protection add-ons 0 to 4: 56.67 / 38.85 / 23.76 / 12.43 / 5.32;
+-- electronic check 45.29; paperless 33.57 vs 16.33.

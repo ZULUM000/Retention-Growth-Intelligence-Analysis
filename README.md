@@ -40,6 +40,25 @@ Raw files are not committed to this repository. Download them from the links abo
 - **Marketing campaigns:** the Maven copy of this dataset lists 499 records, while its description and the original file say 2,240 customers. The row count is checked on download and the README is updated with whichever file is used. Any campaign profit figure states its cost and revenue assumptions.
 - **General:** all data is public, historical and not from one company, so findings describe the datasets, not any real business.
 
+## Findings
+
+### Module 1: Customer churn (in progress)
+
+Baseline: 1,869 of 7,043 customers churned (26.54%). Churners paid 139,130.85 of the 456,116.60 monthly revenue (30.50%), so the customers who leave are worth more than average.
+
+| Question | Finding |
+|---|---|
+| Does contract type matter? | Month-to-month customers churn at 42.71%, one-year at 11.27% and two-year at 2.83%. Month-to-month customers are 88.55% of all churners. |
+| When do customers leave? | 47.44% churn in the first 12 months, falling to 9.51% after four years. The first year holds 55.48% of all churners. Churners left after 18.0 months on average, against 37.6 for those who stayed. |
+| Which services go with staying? | Fiber optic churns at 41.89% against 18.96% for DSL. Churn falls from 56.67% with no protection add-ons to 5.32% with all four. Online security (14.61% against 41.77%) and tech support (15.17% against 41.64%) show the biggest gaps. Streaming add-ons show little difference. |
+| Does payment method matter? | Electronic check churns at 45.29%, against 15% to 19% for the other three methods. Paperless billing is 33.57% against 16.33%. |
+| Do higher charges churn more? | Not in a straight line: 10.86% under 35, 23.65%, 37.95%, then 32.86% at 90 and above. Fiber customers sit in the top bands, so price and product overlap. |
+| Why do churners say they left? | The four competitor reasons together cover at least 33.2% of churners, and the two attitude reasons at least 17.5%. "Price too high" is 5.24%. (Based on the top 10 reasons only.) |
+
+These are associations in one snapshot, not proof of cause. Payment method, billing and contract overlap.
+
+Still to come for this module: risk tiers, the revenue scenario and the dashboard page.
+
 ## Repository layout (planned)
 
 ```
