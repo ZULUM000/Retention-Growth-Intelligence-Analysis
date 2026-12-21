@@ -42,7 +42,7 @@ Raw files are not committed to this repository. Download them from the links abo
 
 ## Findings
 
-### Module 1: Customer churn (in progress)
+### Module 1: Customer churn
 
 Baseline: 1,869 of 7,043 customers churned (26.54%). Churners paid 139,130.85 of the 456,116.60 monthly revenue (30.50%), so the customers who leave are worth more than average.
 
@@ -57,7 +57,19 @@ Baseline: 1,869 of 7,043 customers churned (26.54%). Churners paid 139,130.85 of
 
 These are associations in one snapshot, not proof of cause. Payment method, billing and contract overlap.
 
-Still to come for this module: risk tiers, the revenue scenario and the dashboard page.
+**Risk tiers.** A simple rule-based score gives one point each for a month-to-month contract, tenure of 12 months or less, fiber optic, electronic check, and an internet customer with neither online security nor tech support.
+
+| Tier | Customers | Churn rate | Share of all churners | Monthly revenue lost |
+|---|---|---|---|---|
+| Low (score 0-1) | 2,998 | 5.30% | 8.51% | 11,125.95 |
+| Medium (2-3) | 2,557 | 29.57% | 40.45% | 51,990.80 |
+| High (4-5) | 1,488 | 64.11% | 51.04% | 76,014.10 |
+
+The High tier is 21% of customers but holds about half of all churners and 54.6% of the revenue lost. The rules were chosen from the same data, so these rates describe this dataset and do not measure how well the score would predict new customers.
+
+**Revenue scenario (an assumption, not a forecast).** If retention work cut High-tier churners by 10%, 20% or 30%, and each saved customer kept paying the same monthly charge, the business would keep 7,601.41, 15,202.82 or 22,804.23 a month (91,216.92, 182,433.84 or 273,650.76 over 12 months).
+
+The Power BI page for this module will be added to the repository as `images/customer-churn.png`.
 
 ## Repository layout (planned)
 

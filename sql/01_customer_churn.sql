@@ -186,3 +186,62 @@ GROUP BY churn_reason;
 -- Contract 42.71 / 11.27 / 2.83; tenure 47.44 / 28.71 / 20.39 / 9.51;
 -- fiber 41.89 vs DSL 18.96; protection add-ons 0 to 4: 56.67 / 38.85 / 23.76 / 12.43 / 5.32;
 -- electronic check 45.29; paperless 33.57 vs 16.33.
+
+-- Part 4: risk tiers and revenue scenario
+-- Rule-based score, one point each: month-to-month contract, tenure of 12 months or less,
+-- fiber optic, electronic check, internet customer with neither online security nor tech support.
+-- The rules were chosen from the same data they describe, so tier rates are descriptive,
+-- not a measure of predictive accuracy.
+CREATE OR REPLACE VIEW churn.vw_churn_scored AS
+SELECT
+    c.*,
+    s.risk_score,
+    CASE
+        WHEN s.risk_score <= 1 THEN '1. Low (0-1)'
+        WHEN s.risk_score <= 3 THEN '2. Medium (2-3)'
+        ELSE                        '3. High (4-5)'
+    END AS risk_tier
+FROM churn.vw_telco_clean c
+CROSS JOIN LATERAL (
+    SELECT
+        (c.contract = 'Month-to-month')::int
+      + (c.tenure_months <= 12)::int
+      + (c.internet_service = 'Fiber optic')::int
+      + (c.payment_method = 'Electronic check')::int
+      + (c.internet_service <> 'No'
+         AND c.online_security = 'No'
+         AND c.tech_support = 'No')::int AS risk_score
+) s;
+
+CREATE OR REPLACE VIEW churn.vw_churn_risk_tiers AS
+SELECT
+    risk_tier,
+    COUNT(*)                                                       AS customers,
+    SUM(churned)                                                   AS churned,
+    ROUND(100.0 * SUM(churned) / COUNT(*), 2)                      AS churn_rate_pct,
+    ROUND(100.0 * SUM(churned) / SUM(SUM(churned)) OVER (), 2)     AS share_of_all_churners_pct,
+    ROUND(SUM(monthly_charges) FILTER (WHERE churned = 1), 2)      AS monthly_revenue_lost
+FROM churn.vw_churn_scored
+GROUP BY risk_tier;
+
+-- Scenario (an assumption, not a forecast): High-tier churners cut by 10, 20 or 30 percent,
+-- each saved customer keeps paying the same monthly charge.
+CREATE OR REPLACE VIEW churn.vw_churn_revenue_scenario AS
+WITH high AS (
+    SELECT
+        COUNT(*) FILTER (WHERE churned = 1)                         AS churners,
+        SUM(monthly_charges) FILTER (WHERE churned = 1)             AS monthly_lost
+    FROM churn.vw_churn_scored
+    WHERE risk_tier = '3. High (4-5)'
+),
+s(reduction_pct) AS (VALUES (10), (20), (30))
+SELECT
+    reduction_pct,
+    ROUND(churners * reduction_pct / 100.0)                         AS customers_retained,
+    ROUND(monthly_lost * reduction_pct / 100.0, 2)                  AS monthly_revenue_saved,
+    ROUND(monthly_lost * reduction_pct / 100.0 * 12, 2)             AS annual_revenue_saved
+FROM high CROSS JOIN s;
+
+-- Verified results: Low 2,998 customers, 5.30%; Medium 2,557, 29.57%; High 1,488, 64.11%
+-- (51.04% of churners, 76,014.10 monthly revenue lost). Score 0 to 5: 2.52 / 8.96 / 21.27 /
+-- 39.40 / 58.16 / 74.45%. Scenario at 10 / 20 / 30%: 7,601.41 / 15,202.82 / 22,804.23 a month.
