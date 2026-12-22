@@ -2,7 +2,7 @@
 
 SQL + Power BI analysis of customer churn, staff attrition, sales performance and marketing campaigns, turning four business problems into decisions on who leaves, what sells, and where the budget works.
 
-> **Status:** in progress. Analysis starts 21 Dec 2026. Findings, screenshots and the dashboard will be added module by module.
+> **Status:** in progress. Module 1 (customer churn) is complete in SQL and Power BI. The other modules are added one at a time as they are finished.
 
 ## What this project answers
 
@@ -23,7 +23,7 @@ The raw data is loaded into PostgreSQL untouched, cleaned through views, and exp
 
 | Module | Dataset | Size | Licence | Link |
 |---|---|---|---|---|
-| Customer churn | Telco Customer Churn (IBM sample) | 7,043 customers, 21 columns | CC BY 4.0 | [Mendeley Data](https://data.mendeley.com/datasets/phsxg9ssrf) |
+| Customer churn | Telco Customer Churn (IBM sample, Cognos version with churn reasons) | 7,043 customers, 33 columns | CC BY 4.0 | [Mendeley Data](https://data.mendeley.com/datasets/phsxg9ssrf) |
 | Staff attrition | IBM HR Analytics Attrition | 1,470 rows, 35 columns | Not stated | [OpenML](https://k8sapi.openml.org/d/43696) |
 | Sales performance | CRM Sales Opportunities (four tables) | Confirm after import | Public domain | [Maven Analytics](https://mavenanalytics.io/data-playground/crm-sales-opportunities) |
 | Marketing campaigns | Customer Personality Analysis (marketing_campaign.csv), downloaded from Maven Analytics | 2,240 customers documented, 27 columns; actual row count recorded on import | Public domain (Maven copy) | [Maven Analytics](https://mavenanalytics.io/data-playground/marketing-campaign-results), [data description](https://www.stat.cmu.edu/capstoneresearch/fall2021/315files_f21/team11.html) |
@@ -40,36 +40,100 @@ Raw files are not committed to this repository. Download them from the links abo
 - **Marketing campaigns:** the Maven copy of this dataset lists 499 records, while its description and the original file say 2,240 customers. The row count is checked on download and the README is updated with whichever file is used. Any campaign profit figure states its cost and revenue assumptions.
 - **General:** all data is public, historical and not from one company, so findings describe the datasets, not any real business.
 
+## How to read the numbers
+
+Two different percentages appear in the charts, and they answer different questions.
+
+- **Churn rate** is the share of a group that left. "43% of month-to-month customers left" means 43 out of every 100 customers on that contract left. It tells you how risky a group is.
+- **Contribution to churn** is how much of the company's overall 26.54% a group is responsible for. The bars on each chart add up to 26.54%. It tells you where the lost customers come from.
+
+A small group can have a high churn rate and still contribute little. Both are needed to decide where to act.
+
 ## Findings
 
-### Module 1: Customer churn
+### Module 1: Customer churn, in plain terms
 
-Baseline: 1,869 of 7,043 customers churned (26.54%). Churners paid 139,130.85 of the 456,116.60 monthly revenue (30.50%), so the customers who leave are worth more than average.
+**The big picture.** About 1 in 4 customers left (1,869 of 7,043, or 26.54%). The customers who left paid more than the average customer: they were 26.54% of customers but 30.50% of monthly revenue (139,130.85 of 456,116.60).
 
-| Question | Finding |
-|---|---|
-| Does contract type matter? | Month-to-month customers churn at 42.71%, one-year at 11.27% and two-year at 2.83%. Month-to-month customers are 88.55% of all churners. |
-| When do customers leave? | 47.44% churn in the first 12 months, falling to 9.51% after four years. The first year holds 55.48% of all churners. Churners left after 18.0 months on average, against 37.6 for those who stayed. |
-| Which services go with staying? | Fiber optic churns at 41.89% against 18.96% for DSL. Churn falls from 56.67% with no protection add-ons to 5.32% with all four. Online security (14.61% against 41.77%) and tech support (15.17% against 41.64%) show the biggest gaps. Streaming add-ons show little difference. |
-| Does payment method matter? | Electronic check churns at 45.29%, against 15% to 19% for the other three methods. Paperless billing is 33.57% against 16.33%. |
-| Do higher charges churn more? | Not in a straight line: 10.86% under 35, 23.65%, 37.95%, then 32.86% at 90 and above. Fiber customers sit in the top bands, so price and product overlap. |
-| Why do churners say they left? | The four competitor reasons together cover at least 33.2% of churners, and the two attitude reasons at least 17.5%. "Price too high" is 5.24%. (Based on the top 10 reasons only.) |
+**What we found:**
 
-These are associations in one snapshot, not proof of cause. Payment method, billing and contract overlap.
+1. **Contract type is the strongest sign.** On a rolling month-to-month contract, 43 out of every 100 customers left. On a one-year contract it was 11 out of 100, and on a two-year contract only 3 out of 100. Month-to-month customers are over half of the customer base but make up almost 89% of everyone who left.
+2. **The first year is the danger zone.** Almost half (47%) of customers in their first 12 months left. After four years or more, about 1 in 10 left. People who left had stayed 18 months on average, against 37.6 months for people who stayed.
+3. **Fiber optic customers leave far more than DSL customers.** 42 out of 100 fiber customers left, against 19 out of 100 DSL customers. Customers with no internet at all rarely left (7 out of 100).
+4. **Customers with extra protection services tend to stay.** With none of the four add-ons (online security, online backup, device protection, tech support), 57 out of 100 left. With all four, only 5 out of 100 did. Online security and tech support show the biggest difference.
+5. **How people pay matters.** 45 out of 100 customers paying by electronic check left, against 15 to 19 out of 100 for the other three methods (mailed check, bank transfer, credit card).
+6. **Price alone does not explain it.** Churn rises with the monthly bill up to the 70-89.99 band, then falls slightly in the highest band. Fiber customers dominate the higher bands, so price and product are tangled together.
+7. **People say they left for competitors and poor service, not price.** At least a third of leavers named a competitor (better speeds, more data, a better offer or better devices). At least 17.5% blamed staff attitude. "Price too high" was given by only 5.24%. (These shares come from the ten most common reasons, so they are minimums.)
+8. **A simple risk score separates the groups clearly.** Customers earn one point for each warning sign: month-to-month contract, first year, fiber optic, electronic check, and no online security or tech support. Customers with 0 to 1 warning signs: 5 out of 100 left. Customers with 4 to 5 warning signs: 64 out of 100 left.
 
-**Risk tiers.** A simple rule-based score gives one point each for a month-to-month contract, tenure of 12 months or less, fiber optic, electronic check, and an internet customer with neither online security nor tech support.
-
-| Tier | Customers | Churn rate | Share of all churners | Monthly revenue lost |
+| Risk tier | Customers | Churn rate | Share of all who left | Monthly revenue lost |
 |---|---|---|---|---|
-| Low (score 0-1) | 2,998 | 5.30% | 8.51% | 11,125.95 |
+| Low (0-1 warning signs) | 2,998 | 5.30% | 8.51% | 11,125.95 |
 | Medium (2-3) | 2,557 | 29.57% | 40.45% | 51,990.80 |
 | High (4-5) | 1,488 | 64.11% | 51.04% | 76,014.10 |
 
-The High tier is 21% of customers but holds about half of all churners and 54.6% of the revenue lost. The rules were chosen from the same data, so these rates describe this dataset and do not measure how well the score would predict new customers.
+The High tier is 21% of customers but holds half of everyone who left and 54.6% of the lost revenue.
 
-**Revenue scenario (an assumption, not a forecast).** If retention work cut High-tier churners by 10%, 20% or 30%, and each saved customer kept paying the same monthly charge, the business would keep 7,601.41, 15,202.82 or 22,804.23 a month (91,216.92, 182,433.84 or 273,650.76 over 12 months).
+**What the business could do with this** (suggestions from the data, not tested):
+- Offer a discount or perk to move month-to-month customers onto a one- or two-year contract.
+- Put extra effort into the first year, such as a check-in after the first few months.
+- Look into why fiber customers leave, starting with speed and reliability, since competitors' speeds were a common reason.
+- Bundle online security and tech support into packages, or offer them free for a trial period.
+- Encourage customers to move from electronic check to automatic payment.
 
-The Power BI page for this module will be added to the repository as `images/customer-churn.png`.
+**Revenue scenario (an assumption, not a forecast).** If retention work saved 10%, 20% or 30% of the High-tier customers who would otherwise leave, and each saved customer kept paying the same monthly charge, the business would keep 7,601.41, 15,202.82 or 22,804.23 a month (91,216.92, 182,433.84 or 273,650.76 over 12 months).
+
+**Limits.** These are patterns in one snapshot, not proof of cause. Contract, billing and payment method overlap, so customers who take protection services may simply be more settled customers. The risk score rules were chosen from this same data, so its rates describe this dataset and do not measure how well it would predict new customers.
+
+The dashboard page for this module will be added as `images/customer-churn.png`.
+
+## Data dictionary
+
+### Module 1: Customer churn
+
+The Power BI page reads one customer-level table, `churn.vw_churn_scored`, with one row per customer.
+
+| Column | What it means |
+|---|---|
+| `customer_id` | Unique code for the customer. |
+| `state`, `city` | Where the customer lives (California cities). |
+| `gender` | Male or Female, as recorded. |
+| `is_senior` | Yes if the customer is a senior citizen. |
+| `partner`, `dependents` | Yes if the customer has a partner or people who depend on them. |
+| `tenure_months` | How many months the customer has been with the company. |
+| `tenure_band` | Tenure grouped into four bands: 0-12, 13-24, 25-48 and 49-72 months. |
+| `phone_service`, `multiple_lines` | Whether the customer has phone service and more than one line. |
+| `internet_service` | Type of internet: DSL, Fiber optic, or No (no internet). |
+| `online_security`, `online_backup`, `device_protection`, `tech_support` | Whether the customer pays for each protection add-on. "No internet service" means they have no internet, so cannot have it. |
+| `streaming_tv`, `streaming_movies` | Whether the customer pays for streaming add-ons. |
+| `protection_services` | How many of the four protection add-ons the customer has (0 to 4). |
+| `contract` | Month-to-month (rolling, can leave any month), One year or Two year. |
+| `paperless_billing` | Yes if the customer gets bills by email and not on paper. |
+| `payment_method` | Electronic check, Mailed check, Bank transfer (automatic) or Credit card (automatic). |
+| `monthly_charges` | What the customer pays each month. |
+| `total_charges` | Everything the customer has paid so far. Blank for brand-new customers (0 months), stored as empty. |
+| `charge_band` | Monthly charges grouped into four price ranges: under 35, 35-69.99, 70-89.99 and 90 and above. |
+| `churned` | 1 if the customer left in the last month, 0 if they stayed. |
+| `churn_reason` | The reason a leaving customer gave. Empty for customers who stayed. |
+| `cltv` | IBM's estimate of how much the customer is worth over their lifetime. |
+| `risk_score` | Warning signs, 0 to 5: month-to-month contract, 12 months or less with the company, fiber optic, pays by electronic check, internet customer with no online security and no tech support. |
+| `risk_tier` | Low (0-1), Medium (2-3) or High (4-5), from the risk score. |
+
+The Power BI measures:
+
+| Measure | What it means |
+|---|---|
+| Customers | Number of customers in the current selection. |
+| Churned Customers | How many of them left. |
+| Churn Rate | Churned customers divided by customers: the share of the group that left. |
+| Contribution to Churn | Churned customers divided by all 7,043 customers: how much of the overall 26.54% the group accounts for. |
+| Monthly Revenue Lost | Monthly charges of the customers who left. |
+| Avg Tenure Churned | Average months with the company, for customers who left. |
+| Reason Share | A reason's share of all customers who left. |
+
+`churn_score` from the original file is left out on purpose: IBM calculated it with a prediction model, so using it to explain churn would be circular.
+
+Dictionaries for the other three modules are added when each one is loaded, so that they describe the real columns.
 
 ## Repository layout (planned)
 
