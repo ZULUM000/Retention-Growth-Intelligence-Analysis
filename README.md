@@ -34,24 +34,33 @@ Raw files are not committed to this repository. Download them from the links abo
 
 ## Limitations
 
-- **Customer churn:** the Telco file is an IBM sample of consumer customers, not a live operator's data, and it records churn within the last month only, so there is no churn trend over time.
+- **Customer churn:** the data is IBM's sample for a fictional telecom company, not a real operator's records, so findings describe this dataset only. It is a snapshot: churn means the customer left in the last month, so there is no trend over time. Eleven customers with 0 months of tenure have no total charges, which are left blank and not set to zero. Churn reasons exist only for customers who left, and "Don't know" is 8.24% of them. The band edges (tenure, monthly charge) and the risk score rules are my own choices, and the score was built from the same data it describes. IBM's own churn score is left out because it is a model output, and its lifetime-value estimate (`cltv`) is kept in the data but not used in the findings. Everything here shows association, not cause.
 - **Staff attrition:** the IBM HR data is fictional, small (1,470 rows) and has no leave dates, so attrition is a snapshot rate. I found no large, free, real attrition dataset. Findings show association with leaving, not cause, and any group under 30 people is reported with its count and not treated as a finding.
 - **Sales performance:** row counts and column lists for the CRM dataset are confirmed after import. Open deals are excluded from win-rate calculations.
-- **Marketing campaigns:** the Maven copy of this dataset lists 499 records, while its description and the original file say 2,240 customers. The row count is checked on download and the README is updated with whichever file is used. Any campaign profit figure states its cost and revenue assumptions.
+- **Marketing campaigns:** the Maven Analytics copy is used. Its page lists 499 records but describes 2,240 customers, so the actual row count will be recorded here when Module 4 is loaded. Any campaign profit figure states its cost and revenue assumptions.
 - **General:** all data is public, historical and not from one company, so findings describe the datasets, not any real business.
 
 ## How to read the numbers
 
-Two different percentages appear in the charts, and they answer different questions.
+The dashboard shows each group in two ways, and they are two views of the same 26.54%.
 
 - **Churn rate** is the share of a group that left. "43% of month-to-month customers left" means 43 out of every 100 customers on that contract left. It tells you how risky a group is.
-- **Contribution to churn** is how much of the company's overall 26.54% a group is responsible for. The bars on each chart add up to 26.54%. It tells you where the lost customers come from.
+- **Contribution to churn** is the group's slice of the overall 26.54%. It is the group's churn rate multiplied by the group's share of all customers. For month-to-month: 42.71% x 55.02% of customers = 23.50 points. Add up the contributions of all groups in a chart and you get the overall 26.54%. It tells you where the customers who left come from.
 
-A small group can have a high churn rate and still contribute little. Both are needed to decide where to act.
+| Contract | Customers | Left | Churn rate | Contribution |
+|---|---|---|---|---|
+| Month-to-month | 3,875 | 1,655 | 42.71% | 23.50 |
+| One year | 1,473 | 166 | 11.27% | 2.36 |
+| Two year | 1,695 | 48 | 2.83% | 0.68 |
+| **All customers** | **7,043** | **1,869** | **26.54%** | **26.54** |
+
+The dashboard charts show the contribution. The churn rate appears in each chart's tooltip.
 
 ## Findings
 
 ### Module 1: Customer churn, in plain terms
+
+![Customer churn page of the Power BI dashboard](images/customer-churn.png)
 
 **The big picture.** About 1 in 4 customers left (1,869 of 7,043, or 26.54%). The customers who left paid more than the average customer: they were 26.54% of customers but 30.50% of monthly revenue (139,130.85 of 456,116.60).
 
@@ -96,7 +105,7 @@ The Power BI page reads one customer-level table, `churn.vw_churn_scored`, with 
 | Column | What it means |
 |---|---|
 | `customer_id` | Unique code for the customer. |
-| `state`, `city` | Where the customer lives (California cities). |
+| `state`, `city` | Where the customer lives. |
 | `gender` | Male or Female, as recorded. |
 | `is_senior` | Yes if the customer is a senior citizen. |
 | `partner`, `dependents` | Yes if the customer has a partner or people who depend on them. |
